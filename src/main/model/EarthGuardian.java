@@ -19,7 +19,7 @@ public class EarthGuardian extends Guardian{
 
         target.takeDamage(totalDamage);
 
-        return "\n" + getName() + " attacks for " + totalDamage + " damage! ";
+        return getName() + " attacks for " + totalDamage + " damage! ";
     }
 
     // Regrow: heals, grants Barkskin (50% dmg reduction next hit), and Thorns (attacker takes 8 damage)
@@ -41,17 +41,12 @@ public class EarthGuardian extends Guardian{
         applyBarkskin(1);      // Next hit takes 50% damage
         applyThorns(8);        // Attacker takes 8 damage on next hit
 
-        return "\n" + getName() + " uses Regrow! Restores 25 health, gains Barkskin and Thorns!";
+        return getName() + " uses Regrow! Restores 25 health, gains Barkskin and Thorns!";
     }
 
     @Override
     public Color getColor() {
         return new Color(70, 150, 70);
-    }
-
-    @Override
-    public String getSpriteName() {
-        return "earth";
     }
 
 }

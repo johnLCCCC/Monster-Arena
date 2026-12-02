@@ -27,7 +27,7 @@ public class AirGuardian extends Guardian{
 
         target.takeDamage(totalDamage);
 
-        return "\n" + getName() + " attacks for " + totalDamage + " damage! ";
+        return getName() + " attacks for " + totalDamage + " damage! ";
     }
 
     // Air Slash: 60% chance to deal triple damage
@@ -47,21 +47,16 @@ public class AirGuardian extends Guardian{
         if(critChance < 60) {
             damage = getAttackPower() * 3;
             target.takeDamage(damage);
-            return "\n" + getName() + " casts Air Slash! CRITICAL! " + damage + " damage dealt.";
+            return getName() + " casts Air Slash! CRITICAL! " + damage + " damage dealt.";
         } else {
             damage = getAttackPower() + 5;
             target.takeDamage(damage);
-            return "\n" + getName() + " casts Air Slash! " + damage + " damage dealt.";
+            return getName() + " casts Air Slash! " + damage + " damage dealt.";
         }
     }
 
     @Override
     public Color getColor() {
         return new Color(210, 190, 60);
-    }
-
-    @Override
-    public String getSpriteName() {
-        return "air";
     }
 }

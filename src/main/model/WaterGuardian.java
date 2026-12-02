@@ -19,7 +19,7 @@ public class WaterGuardian extends Guardian{
 
         target.takeDamage(totalDamage);
 
-        return "\n" + getName() + " attacks for " + totalDamage + " damage! ";
+        return getName() + " attacks for " + totalDamage + " damage! ";
     }
 
     @Override
@@ -35,16 +35,11 @@ public class WaterGuardian extends Guardian{
         target.takeDamage(damage);
         heal(15);
 
-        return "\n" + getName() + " uses Tidal Guard! " + damage + " damage dealt and 15 health restored.";
+        return getName() + " uses Tidal Guard! " + damage + " damage dealt and 15 health restored.";
     }
 
     @Override
     public Color getColor() {
         return new Color(50, 120, 220);
-    }
-
-    @Override
-    public String getSpriteName() {
-        return "water";
     }
 }

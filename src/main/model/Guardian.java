@@ -29,7 +29,6 @@ public abstract class Guardian {
     public abstract String attack(Guardian target);
     public abstract String useSpecialAttack(Guardian target);
     public abstract Color getColor();
-    public abstract String getSpriteName();
 
     public void takeDamage(int damage) {
         // Barkskin: reduces damage by 50% for one hit
@@ -162,12 +161,13 @@ public abstract class Guardian {
         return maxMana;
     }
 
-    public int getAttackPower() {
-        return attackPower;
-    }
 
     public int getPotions() {
         return potions;
+    }
+
+    public int getAttackPower() {
+        return attackPower;
     }
 
     public int getCooldown() {

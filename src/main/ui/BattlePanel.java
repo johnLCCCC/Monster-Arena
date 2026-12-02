@@ -38,7 +38,7 @@ public class BattlePanel extends JPanel {
     private JProgressBar enemyHp = makeBar(new Color(60, 180, 75));
     private JProgressBar enemyMana = makeBar(new Color(70, 130, 230));
 
-    // Center area
+    // Center area - now uses separate ArenaPanel class
     private ArenaPanel arena = new ArenaPanel();
 
     // Bottom area
@@ -47,6 +47,15 @@ public class BattlePanel extends JPanel {
     private JButton defendBtn = new JButton("Defend");
     private JButton potionBtn = new JButton("Potion");
     private JTextArea log = new JTextArea();
+
+    // Image loading (async with SwingWorker)
+    private boolean imagesLoaded = false;
+
+    // HP bar animation
+    private int playerHpAnimated = -1;
+    private int enemyHpAnimated = -1;
+    private int playerManaAnimated = -1;
+    private int enemyManaAnimated = -1;
 
     // =====================================================================
     //  BUILD THE SCREEN (runs once)
@@ -76,7 +85,7 @@ public class BattlePanel extends JPanel {
 
         for (int i = 0; i < actionButtons.length; i++) {
             JButton currentButton = actionButtons[i];
-            
+
             currentButton.setFont(buttonFont);
             currentButton.setFocusPainted(false);
             buttons.add(currentButton);
@@ -144,9 +153,42 @@ public class BattlePanel extends JPanel {
         battle = new BattleManager(player, enemy);
 
         log.setText("");
-        log(player.getName() + " vs " + enemy.getName() + " - FIGHT!");
+        log("[System] " + player.getName() + " vs " + enemy.getName() + " - FIGHT!\n");
+
+        // Initialize animated values
+        playerHpAnimated = player.getHealth();
+        enemyHpAnimated = enemy.getHealth();
+        playerManaAnimated = player.getMana();
+        enemyManaAnimated = enemy.getMana();
+
         updateBars();
         refreshButtons();
+
+        // Pass guardians to arena for rendering
+        arena.setGuardians(player, enemy);
+
+        // Load images asynchronously if not already loaded
+        if (!imagesLoaded) {
+            loadImagesAsync();
+        }
+    }
+
+    // Load all images in background thread using ImageLoader utility
+    private void loadImagesAsync() {
+        String[] imagePaths = {
+            "src/main/images/fire.png",
+            "src/main/images/water.png",
+            "src/main/images/earth.png",
+            "src/main/images/air.png",
+            "src/main/images/arena.png"
+        };
+
+        ImageLoader.loadAsync(imagePaths, images -> {
+            // Called on EDT when all loading is complete
+            // Pass images to ArenaPanel in order: fire, water, earth, air, arena
+            arena.setImages(images[0], images[1], images[2], images[3], images[4]);
+            imagesLoaded = true;
+        });
     }
 
     // Picks a random enemy that is a different type from the player
@@ -173,7 +215,7 @@ public class BattlePanel extends JPanel {
 
     // Called after the player clicks any action button
     private void playerAction(String result, boolean turnUsed) {
-        log(result);
+        log("[You] " + result);
         updateBars();
 
         // Action was refused (no mana, no potions): player may try again
@@ -193,7 +235,7 @@ public class BattlePanel extends JPanel {
         Timer timer = new Timer(1200, new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 BattleResult result = battle.enemyTurn();
-                log(result.message);
+                log("[Enemy] " + result.message);
                 updateBars();
                 if (battle.isBattleOver()) {
                     endBattle();
@@ -208,8 +250,12 @@ public class BattlePanel extends JPanel {
 
     private void endBattle() {
         setButtonsEnabled(false);
+        // Force bars to actual values BEFORE showing modal dialog
+        // (Modal dialog blocks EDT, which would prevent pending animations from running)
+        forceBarsToActualValues();
+
         String message = battle.playerWon() ? "VICTORY!" : "DEFEAT...";
-        log(message);
+        log("[System] " + message);
 
         Object[] options = { "Play Again", "Main Menu" };
         int choice = JOptionPane.showOptionDialog(this, message, "Battle Over",
@@ -240,10 +286,27 @@ public class BattlePanel extends JPanel {
 
     // One method that refreshes all bars and labels. Call it after every action.
     private void updateBars() {
-        setBar(playerHp, player.getHealth(), player.getMaxHealth(), "HP");
-        setBar(playerMana, player.getMana(), player.getMaxMana(), "Mana");
-        setBar(enemyHp, enemy.getHealth(), enemy.getMaxHealth(), "HP");
-        setBar(enemyMana, enemy.getMana(), enemy.getMaxMana(), "Mana");
+        // If battle is over, set bars directly without animation (avoids race with modal dialog)
+        if (battle != null && battle.isBattleOver()) {
+            BarAnimator.setBarDirect(playerHp, player.getHealth(), player.getMaxHealth(), "HP");
+            BarAnimator.setBarDirect(playerMana, player.getMana(), player.getMaxMana(), "Mana");
+            BarAnimator.setBarDirect(enemyHp, enemy.getHealth(), enemy.getMaxHealth(), "HP");
+            BarAnimator.setBarDirect(enemyMana, enemy.getMana(), enemy.getMaxMana(), "Mana");
+            playerHpAnimated = player.getHealth();
+            playerManaAnimated = player.getMana();
+            enemyHpAnimated = enemy.getHealth();
+            enemyManaAnimated = enemy.getMana();
+        } else {
+            // Animate HP and Mana bars smoothly using BarAnimator utility
+            BarAnimator.animateBar(playerHp, playerHpAnimated, player.getHealth(), player.getMaxHealth(), "HP",
+                       newValue -> playerHpAnimated = newValue);
+            BarAnimator.animateBar(playerMana, playerManaAnimated, player.getMana(), player.getMaxMana(), "Mana",
+                       newValue -> playerManaAnimated = newValue);
+            BarAnimator.animateBar(enemyHp, enemyHpAnimated, enemy.getHealth(), enemy.getMaxHealth(), "HP",
+                       newValue -> enemyHpAnimated = newValue);
+            BarAnimator.animateBar(enemyMana, enemyManaAnimated, enemy.getMana(), enemy.getMaxMana(), "Mana",
+                       newValue -> enemyManaAnimated = newValue);
+        }
 
         playerName.setText("YOU: " + player.getName());
         enemyName.setText("ENEMY: " + enemy.getName());
@@ -252,6 +315,21 @@ public class BattlePanel extends JPanel {
         enemyStats.setText("Potions: " + enemy.getPotions()
                 + "   Skill cooldown: " + enemy.getCooldown());
         arena.repaint();
+    }
+
+    // Forces all bars to their actual current values immediately
+    // Called before showing modal dialog (which blocks EDT and would prevent animations)
+    private void forceBarsToActualValues() {
+        BarAnimator.forceBarToValue(playerHp, player.getHealth(), player.getMaxHealth(), "HP");
+        BarAnimator.forceBarToValue(playerMana, player.getMana(), player.getMaxMana(), "Mana");
+        BarAnimator.forceBarToValue(enemyHp, enemy.getHealth(), enemy.getMaxHealth(), "HP");
+        BarAnimator.forceBarToValue(enemyMana, enemy.getMana(), enemy.getMaxMana(), "Mana");
+
+        // Also sync animated tracking variables so future updates work correctly
+        playerHpAnimated = player.getHealth();
+        playerManaAnimated = player.getMana();
+        enemyHpAnimated = enemy.getHealth();
+        enemyManaAnimated = enemy.getMana();
     }
 
     // Enables the buttons for the player's turn and shows cooldown / potion count
@@ -293,12 +371,6 @@ public class BattlePanel extends JPanel {
         return bar;
     }
 
-    private void setBar(JProgressBar bar, int value, int max, String label) {
-        bar.setMaximum(max);
-        bar.setValue(value);
-        bar.setString(label + " " + value + "/" + max);
-    }
-
     private JPanel makeInfoPanel(JLabel name, JProgressBar hp, JProgressBar mana, JLabel stats) {
         name.setFont(new Font("SansSerif", Font.BOLD, 20));
         name.setForeground(Color.WHITE);
@@ -311,113 +383,5 @@ public class BattlePanel extends JPanel {
         panel.add(mana);
         panel.add(stats);
         return panel;
-    }
-
-    // =====================================================================
-    //  ARENA (center area). Draws simple shapes until you add sprites.
-    // =====================================================================
-    private class ArenaPanel extends JPanel {
-
-        // Load images once in constructor
-        private Image fireImg;
-        private Image waterImg;
-        private Image earthImg;
-        private Image airImg;
-        private Image arenaImg;
-
-        public ArenaPanel() {
-            // Load images using file paths (works in IDE)
-            fireImg = loadImage("src/main/images/fire.png");
-            waterImg = loadImage("src/main/images/water.png");
-            earthImg = loadImage("src/main/images/earth.png");
-            airImg = loadImage("src/main/images/air.png");
-            arenaImg = loadImage("src/main/images/arena.png");
-        }
-
-        // Helper to load an image from file path
-        private Image loadImage(String path) {
-            try {
-                return new ImageIcon(path).getImage();
-            } catch (Exception e) {
-                return null; // Image not found
-            }
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            Graphics2D g2 = (Graphics2D) g;
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            int w = getWidth();
-            int h = getHeight();
-
-            // Draw background
-            if (arenaImg != null) {
-                g2.drawImage(arenaImg, 0, 0, w, h, null);
-            } else {
-                // No image found: use the gradient and ground instead
-                g2.setPaint(new GradientPaint(0, 0, new Color(70, 50, 110), 0, h, new Color(30, 25, 60)));
-                g2.fillRect(0, 0, w, h);
-
-                g2.setColor(new Color(90, 75, 60));
-                g2.fillRect(0, h - 50, w, 50);
-            }
-
-            if (player == null || enemy == null) {
-                return;
-            }
-            drawGuardian(g2, player, w / 5, h - 50);
-            drawGuardian(g2, enemy, w * 3 / 5, h - 50);
-        }
-
-        // Draw a guardian using its sprite image or fallback colored box
-        private void drawGuardian(Graphics2D g2, Guardian guardian, int x, int groundY) {
-            int size = 120;
-            int y = groundY - size;
-
-            // Get the right sprite image for this guardian
-            Image sprite = getSpriteForGuardian(guardian);
-
-            if (sprite != null) {
-                // Draw the sprite image
-                // Dead guardians turn faded by drawing a semi-transparent gray overlay
-                g2.drawImage(sprite, x, y, size, size, null);
-                if (!guardian.isAlive()) {
-                    g2.setColor(new Color(128, 128, 128, 128)); // semi-transparent gray
-                    g2.fillRect(x, y, size, size);
-                }
-            } else {
-                // No image found: draw the colored box instead
-                g2.setColor(guardian.isAlive() ? guardian.getColor() : Color.GRAY);
-                g2.fillRoundRect(x, y, size, size, 30, 30);
-                g2.setColor(Color.WHITE);
-                g2.drawRoundRect(x, y, size, size, 30, 30);
-                g2.setFont(new Font("SansSerif", Font.BOLD, 14));
-                g2.drawString(guardian.getName(), x + 8, y + size / 2);
-            }
-
-            // Defending marker
-            if (guardian.isDefending()) {
-                g2.setColor(new Color(255, 255, 255, 200));
-                g2.setFont(new Font("SansSerif", Font.BOLD, 14));
-                g2.drawString("[DEFENDING]", x + 8, y - 8);
-            }
-        }
-
-        // Returns the right sprite image for a guardian
-        private Image getSpriteForGuardian(Guardian guardian) {
-            String className = guardian.getClass().getSimpleName();
-            if (className.equals("FireGuardian")) {
-                return fireImg;
-            } else if (className.equals("WaterGuardian")) {
-                return waterImg;
-            } else if (className.equals("EarthGuardian")) {
-                return earthImg;
-            } else if (className.equals("AirGuardian")) {
-                return airImg;
-            }
-            return null;
-        }
     }
 }

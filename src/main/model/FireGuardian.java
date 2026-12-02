@@ -19,7 +19,7 @@ public class FireGuardian extends Guardian{
 
         target.takeDamage(totalDamage);
 
-        return "\n" + getName() + " attacks for " + totalDamage + " damage! ";
+        return getName() + " attacks for " + totalDamage + " damage! ";
     }
 
     @Override
@@ -34,7 +34,7 @@ public class FireGuardian extends Guardian{
         int damage = getAttackPower() * 2;
         target.takeDamage(damage);
 
-        return "\n" + getName() + " casts Fireball for " + damage + " damage!";
+        return getName() + " casts Fireball for " + damage + " damage!";
     }
 
     @Override
@@ -42,8 +42,4 @@ public class FireGuardian extends Guardian{
         return new Color(230, 90, 40);
     }
 
-    @Override
-    public String getSpriteName() {
-        return "fire";
-    }
 }

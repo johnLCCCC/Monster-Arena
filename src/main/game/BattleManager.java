@@ -116,7 +116,7 @@ public class BattleManager {
         int thorns = player.triggerThorns();
         if (thorns > 0) {
             enemy.takeDamage(thorns);
-            result += " " + player.getName() + "'s Thorns deals " + thorns + " damage to " + enemy.getName() + "!";
+            result += "\n" + " " + player.getName() + "'s Thorns deals " + thorns + " damage to " + enemy.getName() + "!";
         }
 
         if (!usedSpecial) {
