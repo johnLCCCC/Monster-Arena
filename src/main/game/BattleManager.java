@@ -11,9 +11,16 @@ public class BattleManager {
     private Guardian player;
     private Guardian enemy;
 
-    // Did the last player action actually use up the player's turn?
-    // (A failed special skill, or a potion with none left, should NOT.)
-    private boolean turnUsed;
+    // Simple helper class to return both message and whether turn was used
+    public static class BattleResult {
+        public String message;
+        public boolean turnUsed;
+
+        public BattleResult(String message, boolean turnUsed) {
+            this.message = message;
+            this.turnUsed = turnUsed;
+        }
+    }
 
     public BattleManager(Guardian player, Guardian enemy) {
         this.player = player;
@@ -21,56 +28,51 @@ public class BattleManager {
     }
 
     // ===================== PLAYER ACTIONS =====================
-    // Each method returns a text message for the battle log.
+    // Each method returns a BattleResult with message and whether turn was used.
 
-    
-    public String playerAttack() {
+    public BattleResult playerAttack() {
         player.stopDefending();
         String result = player.attack(enemy);
-        turnUsed = true;
         player.reduceCooldown();
         player.restoreMana(5);
-        return result;
+        return new BattleResult(result, true);
     }
 
-    public String playerSpecial() {
+    public BattleResult playerSpecial() {
         player.stopDefending();
         int cooldownBefore = player.getCooldown();
         String result = player.useSpecialAttack(enemy);
 
         // If the skill worked, the cooldown went from 0 to a higher number.
-        turnUsed = (cooldownBefore == 0 && player.getCooldown() > 0);
+        boolean usedTurn = (cooldownBefore == 0 && player.getCooldown() > 0);
 
         // If it worked, the cooldown was just set, so we don't reduce it now.
         // If it failed, the turn is not used, so nothing happens either.
-        return result;
+        return new BattleResult(result, usedTurn);
     }
 
-    public String playerDefend() {
+    public BattleResult playerDefend() {
         player.defend();
-        turnUsed = true;
         player.reduceCooldown();
         player.restoreMana(5);
-        return player.getName() + " braces for the next attack!";
+        return new BattleResult(player.getName() + " braces for the next attack!", true);
     }
 
-    public String playerUsePotion() {
+    public BattleResult playerUsePotion() {
         player.stopDefending();
         if (!player.usePotion()) {
-            turnUsed = false;
-            return "No potions left!";
+            return new BattleResult("No potions left!", false);
         }
-        turnUsed = true;
         player.reduceCooldown();
         player.restoreMana(5);
-        return player.getName() + " drinks a potion and restores " + Guardian.POTION_HEAL + " health!";
+        return new BattleResult(player.getName() + " drinks a potion and restores " + Guardian.POTION_HEAL + " health!", true);
     }
 
     // ===================== ENEMY AI =====================
 
-    public String enemyTurn() {
+    public BattleResult enemyTurn() {
         if (isBattleOver()) {
-            return "";
+            return new BattleResult("", false);
         }
 
         enemy.stopDefending();
@@ -80,18 +82,18 @@ public class BattleManager {
         String result;
         boolean usedSpecial = false;
 
-        if (lowHealth && enemy.getPotions() > 0 && roll < 40) {
-            // 1) Low health: often drink a potion
+        if (lowHealth && enemy.getPotions() > 0 && roll >= 0 && roll <= 39) {
+            // 1) Low health: often drink a potion (40% chance: 0-39)
             enemy.usePotion();
             result = enemy.getName() + " drinks a potion!";
 
-        } else if (roll < 15) {
-            // 2) Sometimes defend
+        } else if (roll >= 40 && roll <= 54) {
+            // 2) Sometimes defend (15% chance: 40-54)
             enemy.defend();
             result = enemy.getName() + " braces for the next attack!";
 
-        } else if (roll < 45 && enemy.getCooldown() == 0) {
-            // 3) Sometimes try the special skill
+        } else if (roll >= 55 && roll <= 99 && enemy.getCooldown() == 0) {
+            // 3) Sometimes try the special skill (45% chance: 55-99)
             result = enemy.useSpecialAttack(player);
             if (enemy.getCooldown() > 0) {
                 usedSpecial = true;               // it worked
@@ -100,7 +102,7 @@ public class BattleManager {
             }
 
         } else {
-            // 4) Otherwise, normal attack
+            // 4) Otherwise, normal attack (remaining cases)
             result = enemy.attack(player);
         }
 
@@ -109,7 +111,7 @@ public class BattleManager {
         }
 
         enemy.restoreMana(5);
-        return result;
+        return new BattleResult(result, true);
     }
 
     // ===================== BATTLE STATE =====================
@@ -120,10 +122,6 @@ public class BattleManager {
 
     public boolean playerWon() {
         return isBattleOver() && player.isAlive();
-    }
-
-    public boolean wasTurnUsed() {
-        return turnUsed;
     }
 
     public Guardian getPlayer() { return player; }

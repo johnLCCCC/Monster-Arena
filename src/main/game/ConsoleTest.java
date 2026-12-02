@@ -23,7 +23,7 @@ public class ConsoleTest {
             System.out.print("\n1) Attack  2) Special  3) Defend  4) Potion: ");
 
             String choice = input.nextLine();
-            String result;
+            BattleManager.BattleResult result;
             if (choice.equals("1")) {
                 result = battle.playerAttack();
             } else if (choice.equals("2")) {
@@ -36,11 +36,12 @@ public class ConsoleTest {
                 System.out.println("Invalid choice.");
                 continue;
             }
-            System.out.println(result);
+            System.out.println(result.message);
 
             // Only let the enemy act if the player used their turn and the enemy is alive
-            if (battle.wasTurnUsed() && !battle.isBattleOver()) {
-                System.out.println(battle.enemyTurn());
+            if (result.turnUsed && !battle.isBattleOver()) {
+                BattleManager.BattleResult enemyResult = battle.enemyTurn();
+                System.out.println(enemyResult.message);
             }
         }
 

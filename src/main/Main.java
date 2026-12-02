@@ -11,6 +11,10 @@ public class Main {
         }
 
         // Swing programs should start on the "event thread"; this line does that.
-        SwingUtilities.invokeLater(() -> new MainFrame());
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                new MainFrame();
+            }
+        });
     }
 }

@@ -2,6 +2,7 @@ package ui;
 
 import java.awt.*;
 import javax.swing.*;
+import java.awt.event.*;
 
 
 /** Main menu: game title, Play button, Exit button. */
@@ -28,8 +29,16 @@ public class MenuPanel extends JPanel {
         add(exitBtn, gbc);
 
         // What happens when each button is clicked
-        playBtn.addActionListener(e -> frame.showScreen(MainFrame.SELECT));
-        exitBtn.addActionListener(e -> System.exit(0));
+        playBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                frame.showScreen(MainFrame.SELECT);
+            }
+        });
+        exitBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                System.exit(0);
+            }
+        });
     }
 
     private JButton makeButton(String text) {

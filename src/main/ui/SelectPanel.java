@@ -1,15 +1,15 @@
 package ui;
 
 import java.awt.*;
-import java.util.function.*;
 import javax.swing.*;
+import java.awt.event.*;
 import model.AirGuardian;
 import model.EarthGuardian;
 import model.FireGuardian;
 import model.Guardian;
 import model.WaterGuardian;
 
-//** Guardian selection screen: one button per guardian. */
+/** Guardian selection screen: one button per guardian. */
 public class SelectPanel extends JPanel {
 
     private MainFrame frame;
@@ -28,19 +28,21 @@ public class SelectPanel extends JPanel {
         add(title, BorderLayout.NORTH);
 
         // ----- Four guardian buttons (center) -----
-        // "FireGuardian::new" means "a recipe to make a NEW FireGuardian",
-        // so every battle starts with a fresh, full-health guardian.
-        addOption(new FireGuardian(), "Fireball: double damage", FireGuardian::new);
-        addOption(new WaterGuardian(), "Tidal Guard: damage + heal", WaterGuardian::new);
-        addOption(new EarthGuardian(), "Regrow: heals 35 HP", EarthGuardian::new);
-        addOption(new AirGuardian(), "Air Slash: crit chance", AirGuardian::new);
+        addOption(new FireGuardian(), "Fireball: double damage", "Fire", new Color(230, 90, 40));
+        addOption(new WaterGuardian(), "Tidal Guard: damage + heal", "Water", new Color(50, 120, 220));
+        addOption(new EarthGuardian(), "Regrow: heals 35 HP", "Earth", new Color(70, 150, 70));
+        addOption(new AirGuardian(), "Air Slash: crit chance", "Air", new Color(210, 190, 60));
         cardsRow.setOpaque(false);
         add(cardsRow, BorderLayout.CENTER);
 
         // ----- Back button (bottom) -----
         JButton backBtn = new JButton("Back");
         backBtn.setPreferredSize(new Dimension(150, 45));
-        backBtn.addActionListener(e -> frame.showScreen(MainFrame.MENU));
+        backBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                frame.showScreen(MainFrame.MENU);
+            }
+        });
         JPanel bottom = new JPanel();
         bottom.setOpaque(false);
         bottom.add(backBtn);
@@ -48,8 +50,9 @@ public class SelectPanel extends JPanel {
     }
 
     // "preview" is only used to read the stats for display.
-    // "maker" creates the real guardian when the button is clicked.
-    private void addOption(Guardian preview, String special, Supplier<Guardian> maker) {
+    // "guardianType" is a String: "Fire", "Water", "Earth", or "Air"
+    // "color" is the guardian's theme color for the button background
+    private void addOption(Guardian preview, String special, final String guardianType, Color color) {
         String text = "<html><div style='text-align:center'>"
                 + "<b style='font-size:16px'>" + preview.getName() + "</b><br><br>"
                 + "HP: " + preview.getMaxHealth() + "<br>"
@@ -60,7 +63,18 @@ public class SelectPanel extends JPanel {
 
         JButton button = new JButton(text);
         button.setFocusPainted(false);
-        button.addActionListener(e -> frame.startBattle(maker));
+        button.setBackground(color);
+        button.setForeground(Color.WHITE);
+        button.setFont(new Font("SansSerif", Font.BOLD, 16));
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(color.darker(), 2),
+            BorderFactory.createEmptyBorder(15, 10, 15, 10)
+        ));
+        button.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                frame.startBattle(guardianType);
+            }
+        });
         cardsRow.add(button);
     }
 }

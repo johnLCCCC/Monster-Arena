@@ -2,12 +2,10 @@ package ui;
 
 import java.awt.*;
 import javax.swing.*;
-import java.util.function.*;
-import model.Guardian;
 
 /**
- * The one and only window. It holds all screens (panels) stacked like cards,
- * and shows one card at a time.
+ * The one and only window. It holds all screens (panels) and shows one at a time
+ * by removing the old panel and adding the new one.
  */
 public class MainFrame extends JFrame {
 
@@ -18,8 +16,9 @@ public class MainFrame extends JFrame {
     public static final String SELECT = "SELECT";
     public static final String BATTLE = "BATTLE";
 
-    private CardLayout cards = new CardLayout();
-    private JPanel container = new JPanel(cards);
+    private JPanel container = new JPanel();
+    private MenuPanel menuPanel;
+    private SelectPanel selectPanel;
     private BattlePanel battlePanel;
 
     public MainFrame() {
@@ -29,25 +28,35 @@ public class MainFrame extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);   // center on screen (call AFTER setSize)
 
+        // Create all panels once
+        menuPanel = new MenuPanel(this);
+        selectPanel = new SelectPanel(this);
         battlePanel = new BattlePanel(this);
 
-        container.add(new MenuPanel(this), MENU);
-        container.add(new SelectPanel(this), SELECT);
-        container.add(battlePanel, BATTLE);
-
+        // Start with menu
+        container.setLayout(new BorderLayout());
+        container.add(menuPanel, BorderLayout.CENTER);
         add(container);
-        showScreen(MENU);
         setVisible(true);
     }
 
     public void showScreen(String name) {
-        cards.show(container, name);
+        container.removeAll();
+        if (name.equals(MENU)) {
+            container.add(menuPanel, BorderLayout.CENTER);
+        } else if (name.equals(SELECT)) {
+            container.add(selectPanel, BorderLayout.CENTER);
+        } else if (name.equals(BATTLE)) {
+            container.add(battlePanel, BorderLayout.CENTER);
+        }
+        container.revalidate();
+        container.repaint();
     }
 
     // Called by SelectPanel when the player clicks a guardian.
-    // "playerMaker" is a recipe that creates a fresh guardian.
-    public void startBattle(Supplier<Guardian> playerMaker) {
-        battlePanel.startBattle(playerMaker);
+    // guardianType is "Fire", "Water", "Earth", or "Air"
+    public void startBattle(String guardianType) {
+        battlePanel.startBattle(guardianType);
         showScreen(BATTLE);
     }
 }

@@ -1,8 +1,9 @@
 package ui;
 
 import game.BattleManager;
+import game.BattleManager.BattleResult;
 import java.awt.*;
-import java.util.function.Supplier;
+import java.awt.event.*;
 import javax.swing.*;
 import model.AirGuardian;
 import model.EarthGuardian;
@@ -24,7 +25,6 @@ public class BattlePanel extends JPanel {
 
     private MainFrame frame;
     private BattleManager battle;
-    private Supplier<Guardian> playerMaker;   // recipe to create a fresh player guardian
     private Guardian player;
     private Guardian enemy;
 
@@ -70,10 +70,16 @@ public class BattlePanel extends JPanel {
         // ----- BOTTOM: buttons (left) + log (right) -----
         JPanel buttons = new JPanel(new GridLayout(2, 2, 10, 10));
         buttons.setOpaque(false);
-        for (JButton b : new JButton[] { attackBtn, specialBtn, defendBtn, potionBtn }) {
-            b.setFont(new Font("SansSerif", Font.BOLD, 18));
-            b.setFocusPainted(false);
-            buttons.add(b);
+
+        JButton[] actionButtons = { attackBtn, specialBtn, defendBtn, potionBtn };
+        Font buttonFont = new Font("SansSerif", Font.BOLD, 18);
+
+        for (int i = 0; i < actionButtons.length; i++) {
+            JButton currentButton = actionButtons[i];
+            
+            currentButton.setFont(buttonFont);
+            currentButton.setFocusPainted(false);
+            buttons.add(currentButton);
         }
 
         log.setEditable(false);          // the player can't type in the log
@@ -91,18 +97,49 @@ public class BattlePanel extends JPanel {
 
         // ----- BUTTON ACTIONS -----
         // Each button asks BattleManager to do the action, then we show the result.
-        attackBtn.addActionListener(e -> playerAction(battle.playerAttack()));
-        specialBtn.addActionListener(e -> playerAction(battle.playerSpecial()));
-        defendBtn.addActionListener(e -> playerAction(battle.playerDefend()));
-        potionBtn.addActionListener(e -> playerAction(battle.playerUsePotion()));
+        attackBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                BattleResult result = battle.playerAttack();
+                playerAction(result.message, result.turnUsed);
+            }
+        });
+        specialBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                BattleResult result = battle.playerSpecial();
+                playerAction(result.message, result.turnUsed);
+            }
+        });
+        defendBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                BattleResult result = battle.playerDefend();
+                playerAction(result.message, result.turnUsed);
+            }
+        });
+        potionBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                BattleResult result = battle.playerUsePotion();
+                playerAction(result.message, result.turnUsed);
+            }
+        });
     }
 
     // =====================================================================
     //  START A BATTLE (runs every time the player picks a guardian)
     // =====================================================================
-    public void startBattle(Supplier<Guardian> maker) {
-        playerMaker = maker;
-        player = maker.get();            // fresh guardian = full health
+    public void startBattle(String guardianType) {
+        // Create fresh guardian based on type
+        if (guardianType.equals("Fire")) {
+            player = new FireGuardian();
+        } else if (guardianType.equals("Water")) {
+            player = new WaterGuardian();
+        } else if (guardianType.equals("Earth")) {
+            player = new EarthGuardian();
+        } else if (guardianType.equals("Air")) {
+            player = new AirGuardian();
+        } else {
+            player = new FireGuardian(); // fallback
+        }
+
         enemy = makeEnemy();
         battle = new BattleManager(player, enemy);
 
@@ -135,12 +172,12 @@ public class BattlePanel extends JPanel {
     // =====================================================================
 
     // Called after the player clicks any action button
-    private void playerAction(String result) {
+    private void playerAction(String result, boolean turnUsed) {
         log(result);
         updateBars();
 
         // Action was refused (no mana, no potions): player may try again
-        if (!battle.wasTurnUsed()) {
+        if (!turnUsed) {
             return;
         }
         if (battle.isBattleOver()) {
@@ -153,13 +190,16 @@ public class BattlePanel extends JPanel {
     // Enemy acts after a short pause so the player can read what happened
     private void startEnemyTurn() {
         setButtonsEnabled(false);                  // no clicking during enemy turn
-        Timer timer = new Timer(1200, e -> {
-            log(battle.enemyTurn());
-            updateBars();
-            if (battle.isBattleOver()) {
-                endBattle();
-            } else {
-                refreshButtons();                  // player's turn again
+        Timer timer = new Timer(1200, new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                BattleResult result = battle.enemyTurn();
+                log(result.message);
+                updateBars();
+                if (battle.isBattleOver()) {
+                    endBattle();
+                } else {
+                    refreshButtons();                  // player's turn again
+                }
             }
         });
         timer.setRepeats(false);                   // run only once
@@ -177,7 +217,18 @@ public class BattlePanel extends JPanel {
                 null, options, options[0]);
 
         if (choice == 0) {
-            startBattle(playerMaker);              // new battle, same guardian type
+            // Restart with same guardian type - we need to know what type it was
+            // For simplicity, get the class name
+            String type = player.getClass().getSimpleName();
+            if (type.equals("FireGuardian")) {
+                startBattle("Fire");
+            } else if (type.equals("WaterGuardian")) {
+                startBattle("Water");
+            } else if (type.equals("EarthGuardian")) {
+                startBattle("Earth");
+            } else if (type.equals("AirGuardian")) {
+                startBattle("Air");
+            }
         } else {
             frame.showScreen(MainFrame.MENU);
         }
@@ -267,6 +318,31 @@ public class BattlePanel extends JPanel {
     // =====================================================================
     private class ArenaPanel extends JPanel {
 
+        // Load images once in constructor
+        private Image fireImg;
+        private Image waterImg;
+        private Image earthImg;
+        private Image airImg;
+        private Image arenaImg;
+
+        public ArenaPanel() {
+            // Load images using file paths (works in IDE)
+            fireImg = loadImage("src/main/images/fire.png");
+            waterImg = loadImage("src/main/images/water.png");
+            earthImg = loadImage("src/main/images/earth.png");
+            airImg = loadImage("src/main/images/air.png");
+            arenaImg = loadImage("src/main/images/arena.png");
+        }
+
+        // Helper to load an image from file path
+        private Image loadImage(String path) {
+            try {
+                return new ImageIcon(path).getImage();
+            } catch (Exception e) {
+                return null; // Image not found
+            }
+        }
+
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
@@ -276,10 +352,9 @@ public class BattlePanel extends JPanel {
             int w = getWidth();
             int h = getHeight();
 
-            Image bg = loadSprite("arena");
-
-            if (bg != null) {
-                g2.drawImage(bg, 0, 0, w, h, null);
+            // Draw background
+            if (arenaImg != null) {
+                g2.drawImage(arenaImg, 0, 0, w, h, null);
             } else {
                 // No image found: use the gradient and ground instead
                 g2.setPaint(new GradientPaint(0, 0, new Color(70, 50, 110), 0, h, new Color(30, 25, 60)));
@@ -296,33 +371,22 @@ public class BattlePanel extends JPanel {
             drawGuardian(g2, enemy, w * 3 / 5, h - 50);
         }
 
-        private java.util.Map<String, Image> sprites = new java.util.HashMap<>();
-
-        // Loads an image once, then reuses it. Returns null if the file is missing.
-        private Image loadSprite(String name) {
-            if (!sprites.containsKey(name)) {
-                java.net.URL url = getClass().getResource("/images/" + name + ".png");
-                sprites.put(name, url == null ? null : new ImageIcon(url).getImage());
-            }
-            return sprites.get(name);
-        }
-
-        // Placeholder "sprite": a colored rounded box standing on the ground.
-        // Later, replace this with g2.drawImage(...) using your pixel art.
+        // Draw a guardian using its sprite image or fallback colored box
         private void drawGuardian(Graphics2D g2, Guardian guardian, int x, int groundY) {
             int size = 120;
             int y = groundY - size;
 
-            Image sprite = loadSprite(guardian.getSpriteName());
+            // Get the right sprite image for this guardian
+            Image sprite = getSpriteForGuardian(guardian);
 
             if (sprite != null) {
-                // Dead guardians turn faded
-                Composite old = g2.getComposite();
-                if (!guardian.isAlive()) {
-                    g2.setComposite(AlphaComposite.SrcOver.derive(0.4f));
-                }
+                // Draw the sprite image
+                // Dead guardians turn faded by drawing a semi-transparent gray overlay
                 g2.drawImage(sprite, x, y, size, size, null);
-                g2.setComposite(old);
+                if (!guardian.isAlive()) {
+                    g2.setColor(new Color(128, 128, 128, 128)); // semi-transparent gray
+                    g2.fillRect(x, y, size, size);
+                }
             } else {
                 // No image found: draw the colored box instead
                 g2.setColor(guardian.isAlive() ? guardian.getColor() : Color.GRAY);
@@ -339,6 +403,21 @@ public class BattlePanel extends JPanel {
                 g2.setFont(new Font("SansSerif", Font.BOLD, 14));
                 g2.drawString("[DEFENDING]", x + 8, y - 8);
             }
+        }
+
+        // Returns the right sprite image for a guardian
+        private Image getSpriteForGuardian(Guardian guardian) {
+            String className = guardian.getClass().getSimpleName();
+            if (className.equals("FireGuardian")) {
+                return fireImg;
+            } else if (className.equals("WaterGuardian")) {
+                return waterImg;
+            } else if (className.equals("EarthGuardian")) {
+                return earthImg;
+            } else if (className.equals("AirGuardian")) {
+                return airImg;
+            }
+            return null;
         }
     }
 }
