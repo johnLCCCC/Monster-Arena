@@ -33,7 +33,7 @@ public class SelectPanel extends JPanel {
         addOption(new FireGuardian(), "Fireball: double damage", FireGuardian::new);
         addOption(new WaterGuardian(), "Tidal Guard: damage + heal", WaterGuardian::new);
         addOption(new EarthGuardian(), "Regrow: heals 35 HP", EarthGuardian::new);
-        addOption(new AirGuardian(), "Thunder Strike: crit chance", AirGuardian::new);
+        addOption(new AirGuardian(), "Air Slash: crit chance", AirGuardian::new);
         cardsRow.setOpaque(false);
         add(cardsRow, BorderLayout.CENTER);
 

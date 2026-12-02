@@ -1,5 +1,6 @@
 package model;
 
+import java.awt.*;
 import java.util.Random;
 
 public class EarthGuardian extends Guardian{
@@ -34,6 +35,16 @@ public class EarthGuardian extends Guardian{
         heal(35);
 
         return "\n" + getName() + " uses Regrow and restores 35 health!";
+    }
+
+    @Override
+    public Color getColor() {
+        return new Color(70, 150, 70);
+    }
+
+    @Override
+    public String getSpriteName() {
+        return "earth";
     }
 
 }

@@ -276,13 +276,18 @@ public class BattlePanel extends JPanel {
             int w = getWidth();
             int h = getHeight();
 
-            // Background (later: draw your arena image here instead)
-            g2.setPaint(new GradientPaint(0, 0, new Color(70, 50, 110), 0, h, new Color(30, 25, 60)));
-            g2.fillRect(0, 0, w, h);
+            Image bg = loadSprite("arena");
 
-            // Ground
-            g2.setColor(new Color(90, 75, 60));
-            g2.fillRect(0, h - 50, w, 50);
+            if (bg != null) {
+                g2.drawImage(bg, 0, 0, w, h, null);
+            } else {
+                // No image found: use the gradient and ground instead
+                g2.setPaint(new GradientPaint(0, 0, new Color(70, 50, 110), 0, h, new Color(30, 25, 60)));
+                g2.fillRect(0, 0, w, h);
+
+                g2.setColor(new Color(90, 75, 60));
+                g2.fillRect(0, h - 50, w, 50);
+            }
 
             if (player == null || enemy == null) {
                 return;
@@ -291,37 +296,48 @@ public class BattlePanel extends JPanel {
             drawGuardian(g2, enemy, w * 3 / 5, h - 50);
         }
 
+        private java.util.Map<String, Image> sprites = new java.util.HashMap<>();
+
+        // Loads an image once, then reuses it. Returns null if the file is missing.
+        private Image loadSprite(String name) {
+            if (!sprites.containsKey(name)) {
+                java.net.URL url = getClass().getResource("/images/" + name + ".png");
+                sprites.put(name, url == null ? null : new ImageIcon(url).getImage());
+            }
+            return sprites.get(name);
+        }
+
         // Placeholder "sprite": a colored rounded box standing on the ground.
         // Later, replace this with g2.drawImage(...) using your pixel art.
         private void drawGuardian(Graphics2D g2, Guardian guardian, int x, int groundY) {
             int size = 120;
             int y = groundY - size;
 
-            // Dead guardians fade to gray
-            g2.setColor(guardian.isAlive() ? colorFor(guardian) : Color.GRAY);
-            g2.fillRoundRect(x, y, size, size, 30, 30);
-            g2.setColor(Color.WHITE);
-            g2.drawRoundRect(x, y, size, size, 30, 30);
+            Image sprite = loadSprite(guardian.getSpriteName());
 
-            g2.setFont(new Font("SansSerif", Font.BOLD, 14));
-            g2.drawString(guardian.getName(), x + 8, y + size / 2);
+            if (sprite != null) {
+                // Dead guardians turn faded
+                Composite old = g2.getComposite();
+                if (!guardian.isAlive()) {
+                    g2.setComposite(AlphaComposite.SrcOver.derive(0.4f));
+                }
+                g2.drawImage(sprite, x, y, size, size, null);
+                g2.setComposite(old);
+            } else {
+                // No image found: draw the colored box instead
+                g2.setColor(guardian.isAlive() ? guardian.getColor() : Color.GRAY);
+                g2.fillRoundRect(x, y, size, size, 30, 30);
+                g2.setColor(Color.WHITE);
+                g2.drawRoundRect(x, y, size, size, 30, 30);
+                g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+                g2.drawString(guardian.getName(), x + 8, y + size / 2);
+            }
 
-            // Small shield marker when defending
+            // Defending marker
             if (guardian.isDefending()) {
                 g2.setColor(new Color(255, 255, 255, 200));
-                g2.drawString("[DEFENDING]", x + 8, y + size / 2 + 20);
-            }
-        }
-
-        private Color colorFor(Guardian guardian) {
-            if (guardian instanceof FireGuardian) {
-                return new Color(230, 90, 40);
-            } else if (guardian instanceof WaterGuardian) {
-                return new Color(50, 120, 220);
-            } else if (guardian instanceof EarthGuardian) {
-                return new Color(70, 150, 70);
-            } else {
-                return new Color(210, 190, 60);   // Air
+                g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+                g2.drawString("[DEFENDING]", x + 8, y - 8);
             }
         }
     }

@@ -1,4 +1,6 @@
 package model;
+
+import java.awt.*;
 import java.util.Random;
 
 public class WaterGuardian extends Guardian{
@@ -36,5 +38,14 @@ public class WaterGuardian extends Guardian{
         return "\n" + getName() + " uses Tidal Guard! " + damage + " damage dealt and 10 health restored.";
     }
 
+    @Override
+    public Color getColor() {
+        return new Color(50, 120, 220);
+    }
+
+    @Override
+    public String getSpriteName() {
+        return "water";
+    }
 }
 

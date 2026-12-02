@@ -23,7 +23,9 @@ public class BattleManager {
     // ===================== PLAYER ACTIONS =====================
     // Each method returns a text message for the battle log.
 
+    
     public String playerAttack() {
+        player.stopDefending();
         String result = player.attack(enemy);
         turnUsed = true;
         player.reduceCooldown();
@@ -32,6 +34,7 @@ public class BattleManager {
     }
 
     public String playerSpecial() {
+        player.stopDefending();
         int cooldownBefore = player.getCooldown();
         String result = player.useSpecialAttack(enemy);
 
@@ -52,6 +55,7 @@ public class BattleManager {
     }
 
     public String playerUsePotion() {
+        player.stopDefending();
         if (!player.usePotion()) {
             turnUsed = false;
             return "No potions left!";
@@ -59,7 +63,7 @@ public class BattleManager {
         turnUsed = true;
         player.reduceCooldown();
         player.restoreMana(5);
-        return player.getName() + " drinks a potion and restores 30 health!";
+        return player.getName() + " drinks a potion and restores " + Guardian.POTION_HEAL + " health!";
     }
 
     // ===================== ENEMY AI =====================
@@ -68,6 +72,8 @@ public class BattleManager {
         if (isBattleOver()) {
             return "";
         }
+
+        enemy.stopDefending();
 
         int roll = (int) (Math.random() * 100);   // number from 0 to 99
         boolean lowHealth = enemy.getHealth() < enemy.getMaxHealth() * 0.3;

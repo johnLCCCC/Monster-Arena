@@ -1,5 +1,6 @@
 package model;
 
+import java.awt.*;
 import java.util.Random;
 
 public class AirGuardian extends Guardian{
@@ -29,11 +30,11 @@ public class AirGuardian extends Guardian{
         return "\n" + getName() + " attacks for " + totalDamage + " damage! ";
     }
 
-    // Thunder Strike: 50% chance to deal triple damage
+    // Air Slash: 50% chance to deal triple damage
     @Override
     public String useSpecialAttack(Guardian target) {
         if(canUseSpecial(specialCost) == false) {
-            return "Not enough mana or Thunder Strike is on cooldown!";
+            return "Not enough mana or Air Slash is on cooldown!";
         }
 
         useMana(specialCost);
@@ -46,13 +47,21 @@ public class AirGuardian extends Guardian{
         if(critChance < 50) {
             damage = getAttackPower() * 3;
             target.takeDamage(damage);
-            return "\n" + getName() + " casts Thunder Strike! CRITICAL! " + damage + " damage dealt.";
+            return "\n" + getName() + " casts Air Slash! CRITICAL! " + damage + " damage dealt.";
         } else {
             damage = getAttackPower() + 5;
             target.takeDamage(damage);
-            return "\n" + getName() + " casts Thunder Strike! " + damage + " damage dealt.";
+            return "\n" + getName() + " casts Air Slash! " + damage + " damage dealt.";
         }
     }
 
+    @Override
+    public Color getColor() {
+        return new Color(210, 190, 60);
+    }
 
+    @Override
+    public String getSpriteName() {
+        return "air";
+    }
 }

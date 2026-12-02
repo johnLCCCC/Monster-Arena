@@ -1,4 +1,5 @@
 package model;
+import java.awt.*;
 
 //private infos for other class to use
 public abstract class Guardian {
@@ -9,6 +10,7 @@ public abstract class Guardian {
     private int potions = 2;
     private int cooldown = 0;
     private boolean defending = false;
+    public static final int POTION_HEAL = 30;
 
     // Constructor
     public Guardian(String name, int maxHealth, int maxMana, int attackPower){
@@ -24,6 +26,8 @@ public abstract class Guardian {
     //Abstract Methods
     public abstract String attack(Guardian target);
     public abstract String useSpecialAttack(Guardian target);
+    public abstract Color getColor();
+    public abstract String getSpriteName();
 
     public void takeDamage(int damage) {
         if(defending) {
@@ -40,13 +44,17 @@ public abstract class Guardian {
         defending = true;
     }
 
+    public void stopDefending() {
+    defending = false;
+}
+
     public boolean usePotion() {
         if(potions <= 0) {
             return false;
         }
 
         potions--;
-        health = health + 30;
+        health = health + POTION_HEAL;
 
         if(health > maxHealth) {
             health = maxHealth;

@@ -1,4 +1,6 @@
 package model;
+
+import java.awt.*;
 import java.util.Random;
 
 public class FireGuardian extends Guardian{
@@ -33,5 +35,15 @@ public class FireGuardian extends Guardian{
         target.takeDamage(damage);
 
         return "\n" + getName() + " casts Fireball for " + damage + " damage!";
+    }
+
+    @Override
+    public Color getColor() {
+        return new Color(230, 90, 40);
+    }
+
+    @Override
+    public String getSpriteName() {
+        return "fire";
     }
 }
