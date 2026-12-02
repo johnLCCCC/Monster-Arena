@@ -1,0 +1,37 @@
+package model;
+import java.util.Random;
+
+public class FireGuardian extends Guardian{
+    private static final int specialCost = 30;
+    private static final int specialCooldown = 3;
+
+    public FireGuardian() {
+        super("Fire Guardian", 100, 50, 18);
+    }
+
+    @Override 
+    public String attack(Guardian target) {
+        Random random = new Random();
+        int Bonusdamage = random.nextInt(5);
+        int totalDamage = getAttackPower() + Bonusdamage;
+
+        target.takeDamage(totalDamage);
+
+        return getName() + " attacks for " + totalDamage + " damage! ";
+    }
+
+    @Override
+    public String useSpecialAttack(Guardian target) {
+        if(canUseSpecial(specialCost) == false) {
+            return "Not enough mana or skill is in cooldown";
+        }
+
+        useMana(specialCost);
+        startCooldown(specialCooldown);
+
+        int damage = getAttackPower() * 2;
+        target.takeDamage(damage);
+
+        return getName() + " casts Fireball for " + damage + " damage!";
+    }
+}
