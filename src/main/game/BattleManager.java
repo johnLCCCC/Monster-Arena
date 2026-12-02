@@ -33,6 +33,12 @@ public class BattleManager {
     public BattleResult playerAttack() {
         player.stopDefending();
         String result = player.attack(enemy);
+        // Check for thorns retaliation
+        int thorns = enemy.triggerThorns();
+        if (thorns > 0) {
+            player.takeDamage(thorns);
+            result += " " + enemy.getName() + "'s Thorns deals " + thorns + " damage to " + player.getName() + "!";
+        }
         player.reduceCooldown();
         player.restoreMana(5);
         return new BattleResult(result, true);
@@ -92,8 +98,8 @@ public class BattleManager {
             enemy.defend();
             result = enemy.getName() + " braces for the next attack!";
 
-        } else if (roll >= 55 && roll <= 99 && enemy.getCooldown() == 0) {
-            // 3) Sometimes try the special skill (45% chance: 55-99)
+        } else if (roll >= 70 && roll <= 99 && enemy.getCooldown() == 0) {
+            // 3) Sometimes try the special skill (30% chance: 70-99)
             result = enemy.useSpecialAttack(player);
             if (enemy.getCooldown() > 0) {
                 usedSpecial = true;               // it worked
@@ -104,6 +110,13 @@ public class BattleManager {
         } else {
             // 4) Otherwise, normal attack (remaining cases)
             result = enemy.attack(player);
+        }
+
+        // Check for thorns retaliation after enemy attacks
+        int thorns = player.triggerThorns();
+        if (thorns > 0) {
+            enemy.takeDamage(thorns);
+            result += " " + player.getName() + "'s Thorns deals " + thorns + " damage to " + enemy.getName() + "!";
         }
 
         if (!usedSpecial) {

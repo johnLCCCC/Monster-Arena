@@ -10,6 +10,8 @@ public abstract class Guardian {
     private int potions = 2;
     private int cooldown = 0;
     private boolean defending = false;
+    private int barkskinTurns = 0;      // Barkskin: next hit takes 50% damage
+    private int thornsDamage = 0;       // Thorns: attacker takes this much damage
     public static final int POTION_HEAL = 30;
 
     // Constructor
@@ -30,6 +32,12 @@ public abstract class Guardian {
     public abstract String getSpriteName();
 
     public void takeDamage(int damage) {
+        // Barkskin: reduces damage by 50% for one hit
+        if (barkskinTurns > 0) {
+            damage = damage / 2;
+            barkskinTurns = 0;  // Consumed on hit
+        }
+        // Defending: reduces damage by 50% (stacks with barkskin = 75% reduction)
         if(defending) {
             damage = damage / 2;
             defending = false;
@@ -47,6 +55,32 @@ public abstract class Guardian {
     public void stopDefending() {
     defending = false;
 }
+
+    // Barkskin: next hit takes 50% damage (stacks with defend for 75%)
+    public void applyBarkskin(int turns) {
+        barkskinTurns = turns;
+    }
+
+    public int getBarkskinTurns() {
+        return barkskinTurns;
+    }
+
+    // Thorns: attacker takes damage when hitting this guardian
+    public void applyThorns(int damage) {
+        thornsDamage = damage;
+    }
+
+    public int getThornsDamage() {
+        return thornsDamage;
+    }
+
+    // Call this after taking damage to trigger thorns retaliation
+    // Returns the thorns damage to deal back to attacker (0 if none)
+    public int triggerThorns() {
+        int dmg = thornsDamage;
+        thornsDamage = 0;  // Consumed on trigger
+        return dmg;
+    }
 
     public boolean usePotion() {
         if(potions <= 0) {

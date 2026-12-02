@@ -4,14 +4,14 @@ import java.awt.*;
 import java.util.Random;
 
 public class FireGuardian extends Guardian{
-    private static final int specialCost = 30;
+    private static final int specialCost = 35;
     private static final int specialCooldown = 3;
 
     public FireGuardian() {
-        super("Fire Guardian", 100, 50, 18);
+        super("Fire Guardian", 80, 50, 18);
     }
 
-    @Override 
+    @Override
     public String attack(Guardian target) {
         Random random = new Random();
         int Bonusdamage = random.nextInt(5);

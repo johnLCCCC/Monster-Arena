@@ -4,11 +4,11 @@ import java.awt.*;
 import java.util.Random;
 
 public class AirGuardian extends Guardian{
-    private static final int specialCost = 20;
-    private static final int specialCooldown = 2;
+    private static final int specialCost = 15;
+    private static final int specialCooldown = 3;
 
     public AirGuardian() {
-        super("Air Guardian", 95, 55, 13);
+        super("Air Guardian", 100, 55, 13);
     }
 
      // Normal attack has a small 15% chance to be a critical hit
@@ -30,7 +30,7 @@ public class AirGuardian extends Guardian{
         return "\n" + getName() + " attacks for " + totalDamage + " damage! ";
     }
 
-    // Air Slash: 50% chance to deal triple damage
+    // Air Slash: 60% chance to deal triple damage
     @Override
     public String useSpecialAttack(Guardian target) {
         if(canUseSpecial(specialCost) == false) {
@@ -44,7 +44,7 @@ public class AirGuardian extends Guardian{
         int critChance = random.nextInt(100); // Picks a number from 0 to 99
         int damage;
 
-        if(critChance < 50) {
+        if(critChance < 60) {
             damage = getAttackPower() * 3;
             target.takeDamage(damage);
             return "\n" + getName() + " casts Air Slash! CRITICAL! " + damage + " damage dealt.";

@@ -22,19 +22,26 @@ public class EarthGuardian extends Guardian{
         return "\n" + getName() + " attacks for " + totalDamage + " damage! ";
     }
 
-    // Regrow: heals the user, does no damage
+    // Regrow: heals, grants Barkskin (50% dmg reduction next hit), and Thorns (attacker takes 8 damage)
     @Override
     public String useSpecialAttack(Guardian target) {
         if(canUseSpecial(specialCost) == false) {
             return "Not enough mana or Regrow is on cooldown!";
         }
 
+        // Don't waste the skill if already at full health
+        if (getHealth() >= getMaxHealth()) {
+            return "Already at full health!";
+        }
+
         useMana(specialCost);
         startCooldown(specialCooldown);
 
-        heal(35);
+        heal(25);
+        applyBarkskin(1);      // Next hit takes 50% damage
+        applyThorns(8);        // Attacker takes 8 damage on next hit
 
-        return "\n" + getName() + " uses Regrow and restores 35 health!";
+        return "\n" + getName() + " uses Regrow! Restores 25 health, gains Barkskin and Thorns!";
     }
 
     @Override
@@ -48,5 +55,3 @@ public class EarthGuardian extends Guardian{
     }
 
 }
-
-

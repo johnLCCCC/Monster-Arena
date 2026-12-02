@@ -33,9 +33,9 @@ public class WaterGuardian extends Guardian{
 
         int damage = getAttackPower() + 8;
         target.takeDamage(damage);
-        heal(10);
+        heal(15);
 
-        return "\n" + getName() + " uses Tidal Guard! " + damage + " damage dealt and 10 health restored.";
+        return "\n" + getName() + " uses Tidal Guard! " + damage + " damage dealt and 15 health restored.";
     }
 
     @Override
@@ -48,4 +48,3 @@ public class WaterGuardian extends Guardian{
         return "water";
     }
 }
-
